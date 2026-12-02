@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import sys
+import types
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -265,13 +267,16 @@ async def test_image_real_image_entity_missing(
 async def test_image_camera_uses_the_camera_integration(
     hass: HomeAssistant, image_entry: MockConfigEntry, components: None
 ) -> None:
-    """Voor een camera vraagt de integratie de momentopname bij de camera-integratie."""
+    """Voor een camera vraagt de integratie de momentopname bij de camera-integratie.
+
+    De camera-integratie zelf is in de testomgeving niet te laden, dus daar komt een
+    stand-in voor in de plaats.
+    """
     snapshot = MagicMock(content_type="image/jpeg", content=b"\xff\xd8jpg")
-    with patch(
-        "homeassistant.components.camera.async_get_image",
-        AsyncMock(return_value=snapshot),
-    ) as get_image:
+    camera = types.ModuleType("homeassistant.components.camera")
+    camera.async_get_image = AsyncMock(return_value=snapshot)
+    with patch.dict(sys.modules, {"homeassistant.components.camera": camera}):
         content_type, content = await api._fetch_image(hass, "camera.oprit")
 
-    get_image.assert_awaited_once_with(hass, "camera.oprit")
+    camera.async_get_image.assert_awaited_once_with(hass, "camera.oprit")
     assert (content_type, content) == ("image/jpeg", b"\xff\xd8jpg")
