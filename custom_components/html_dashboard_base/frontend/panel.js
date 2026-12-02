@@ -31,6 +31,7 @@ registry:()=>req("registry"),states:()=>req("states"),info:()=>req("info"),
 call:(domain,service,data={})=>req("call",{domain,service,data}),
 history:(series,hours=24)=>req("history",{series,hours}),
 forecast:(entity_id,type)=>req("forecast",{entity_id,type}),
+image:(entity_id)=>req("image",{entity_id}),
 kiosk:(on)=>req("kiosk",{on:on===undefined?null:!!on}),
 prefs:(patch)=>req("prefs",{patch:patch===undefined?null:patch}),
 sharedPrefs:(patch)=>req("shared_prefs",{patch:patch===undefined?null:patch}),
@@ -236,6 +237,12 @@ class DashboardBasePanel extends HTMLElement {
         entry_id,
         entity_id: String(a.entity_id),
         ...(a.type ? { forecast_type: String(a.type) } : {}),
+      });
+    if (op === "image")
+      return c.sendMessagePromise({
+        type: "html_dashboard_base/image",
+        entry_id,
+        entity_id: String(a.entity_id),
       });
     if (op === "kiosk") return this._kiosk(a.on);
     if (op === "prefs") return this._prefs(a.patch);

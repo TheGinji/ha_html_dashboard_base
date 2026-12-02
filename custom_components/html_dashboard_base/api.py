@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -30,6 +31,9 @@ from .const import (
     DATA_PREFS,
     DEFAULT_TITLE,
     DOMAIN,
+    IMAGE_CONTENT_TYPES,
+    IMAGE_DOMAINS,
+    MAX_IMAGE_BYTES,
 )
 from .prefs import PrefsTooBig
 from .series import (
@@ -341,6 +345,63 @@ async def ws_forecast(
     connection.send_error(msg["id"], "no_forecast", "Geen verwachting beschikbaar")
 
 
+async def _fetch_image(hass: HomeAssistant, entity_id: str) -> tuple[str, bytes]:
+    """Het plaatje van een image- of camera-entiteit. Een eigen functie, zodat tests hem kunnen vervangen."""
+    if entity_id.split(".", 1)[0] == "camera":
+        from homeassistant.components.camera import async_get_image
+    else:
+        from homeassistant.components.image import async_get_image
+
+    image = await async_get_image(hass, entity_id)
+    return image.content_type, image.content
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "html_dashboard_base/image",
+        vol.Optional("entry_id"): str,
+        vol.Required("entity_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_image(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Het plaatje van een toegestane image- of camera-entiteit, bijvoorbeeld de kaart van een stofzuiger. Leest alleen."""
+    entity_id = msg["entity_id"]
+    domain = entity_id.split(".", 1)[0]
+    allowed = _allowed(hass, _entry_id(hass, msg))
+    if entity_id not in allowed or domain not in IMAGE_DOMAINS:
+        connection.send_error(msg["id"], "not_allowed", "Niet toegestaan")
+        return
+    if domain not in hass.config.components:
+        connection.send_error(msg["id"], "no_image", "Geen afbeelding beschikbaar")
+        return
+    try:
+        content_type, content = await _fetch_image(hass, entity_id)
+    except HomeAssistantError:
+        connection.send_error(msg["id"], "no_image", "Geen afbeelding beschikbaar")
+        return
+    content_type = content_type.split(";", 1)[0].strip().lower()
+    if content_type not in IMAGE_CONTENT_TYPES:
+        connection.send_error(
+            msg["id"], "bad_type", "Dit soort afbeelding wordt niet ondersteund"
+        )
+        return
+    if len(content) > MAX_IMAGE_BYTES:
+        connection.send_error(
+            msg["id"], "too_big", "De afbeelding is groter dan 2 MB"
+        )
+        return
+    connection.send_result(
+        msg["id"],
+        {
+            "content_type": content_type,
+            "data": base64.b64encode(content).decode("ascii"),
+        },
+    )
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "html_dashboard_base/call",
@@ -418,6 +479,7 @@ def async_register_api(hass: HomeAssistant) -> None:
         ws_info,
         ws_history,
         ws_forecast,
+        ws_image,
         ws_call,
         ws_shared_prefs,
     ):

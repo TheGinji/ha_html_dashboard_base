@@ -12,7 +12,7 @@ Draai je eigen HTML-dashboards als panelen in de zijbalk van Home Assistant, met
 
 ## In het kort (English)
 
-Dashboard Base adds sidebar panels to Home Assistant, each running a single HTML file you upload. You can add up to five dashboards, each with its own file and its own list of allowed entities. A page runs in a sandboxed iframe and talks to Home Assistant only through a small bridge (`window.DashboardBase`), limited to the entities selected for that dashboard. The bridge can also read history and weather forecasts for charts, read-only and only for allowed entities. A page can also hide the Home Assistant sidebar (kiosk mode) while its panel is open, for a wall-mounted tablet, and keep small preferences, per device or shared by all devices. Early version, so far only tried on a single installation. The documentation below is in Dutch.
+Dashboard Base adds sidebar panels to Home Assistant, each running a single HTML file you upload. You can add up to five dashboards, each with its own file and its own list of allowed entities. A page runs in a sandboxed iframe and talks to Home Assistant only through a small bridge (`window.DashboardBase`), limited to the entities selected for that dashboard. The bridge can also read history and weather forecasts for charts, and the picture of an allowed image or camera entity (for example a robot vacuum's map), read-only and only for allowed entities. A page can also hide the Home Assistant sidebar (kiosk mode) while its panel is open, for a wall-mounted tablet, and keep small preferences, per device or shared by all devices. Early version, so far only tried on a single installation. The documentation below is in Dutch.
 
 ## Is dit voor jou?
 
@@ -31,7 +31,7 @@ Hoe het zich verhoudt tot andere manieren (op basis van hun eigen beschrijving, 
 
 - Elk dashboard is een eigen instelling van de integratie, met een eigen naam, een eigen `.html`-bestand en een eigen lijst met toegestane entiteiten. Je kunt er maximaal vijf maken.
 - Elk dashboard krijgt een eigen paneel in de zijbalk. Het paneel toont het bestand in een afgeschermd iframe.
-- De pagina krijgt `window.DashboardBase` om standen te lezen, de geschiedenis en de weersverwachting op te vragen, services aan te roepen, de kioskmodus (zijbalk verbergen) aan of uit te zetten en kleine voorkeuren per apparaat of voor alle apparaten te onthouden.
+- De pagina krijgt `window.DashboardBase` om standen te lezen, de geschiedenis en de weersverwachting op te vragen, het plaatje van een image- of camera-entiteit (zoals de kaart van een stofzuiger) op te halen, services aan te roepen, de kioskmodus (zijbalk verbergen) aan of uit te zetten en kleine voorkeuren per apparaat of voor alle apparaten te onthouden.
 - Alleen de entiteiten die je bij dat dashboard aanvinkt zijn zichtbaar en bedienbaar. Een dashboard kan niet bij de lijst van een ander dashboard. Die controle gebeurt in Home Assistant zelf, niet alleen in de pagina.
 
 ## Installatie
@@ -78,6 +78,9 @@ await DashboardBase.call("light", "toggle", { entity_id: "light.voorbeeld" });
 // Voor grafieken (zie hieronder):
 const lijnen = await DashboardBase.history([{ entity_id: "sensor.voorbeeld" }], 24);
 const verwachting = await DashboardBase.forecast("weather.voorbeeld");
+
+// Een plaatje, bijvoorbeeld de kaart van een stofzuiger (zie hieronder):
+const plaatje = await DashboardBase.image("image.voorbeeld_kaart");  // { content_type, data }
 
 // Voor een tablet aan de muur (zie hieronder):
 const kiosk = await DashboardBase.kiosk();      // { on: false }
@@ -126,6 +129,16 @@ Maak er één los bestand van: lettertypen, afbeeldingen en scripts moeten in he
 
 `localStorage`, `sessionStorage` en IndexedDB werken niet in het afgeschermde iframe. Voorkeuren (zoals een thema) bewaar je daarom met `prefs()`, vanaf versie 0.5.0 (zie hieronder). Zonder `prefs()` kies je bij het laden een standaard.
 
+### Afbeeldingen
+
+Vanaf versie 0.7.0. `image(entity_id)` haalt het plaatje op van een `image`- of `camera`-entiteit, bijvoorbeeld de kaart van een stofzuiger, waar de plek van de robot al op staat. Een pagina in het afgeschermde iframe mag zelf niets van buiten laden, en het adres dat Home Assistant voor een plaatje geeft verandert steeds. Daarom geeft Dashboard Base het plaatje zelf door.
+
+- Het antwoord is `{ content_type, data }`. `data` is het plaatje als tekst (base64). Zet het in een afbeelding met `img.src = "data:" + antwoord.content_type + ";base64," + antwoord.data`.
+- Het werkt alleen voor entiteiten van het domein `image` of `camera` die in de lijst van dit dashboard staan. Alles anders geeft de fout `not_allowed`.
+- Alleen png, jpeg, gif en webp, en maximaal 2 MB. Anders komt de fout `bad_type` of `too_big`. Is er geen plaatje (de entiteit bestaat niet of geeft niets), dan komt `no_image`.
+- Elke aanroep haalt het plaatje opnieuw op. Bij een camera is dat een echte momentopname. Vraag dus niet vaker dan nodig. Bij een `image`-entiteit verandert de stand (een tijdstip) als er een nieuw plaatje is: haal het plaatje pas op als die stand verandert.
+- Een oudere versie van de integratie kent `image` niet: controleer met `typeof DashboardBase.image === "function"`.
+
 ### Kioskmodus
 
 Vanaf versie 0.4.0. `kiosk()` verbergt de zijbalk en de menuknop van Home Assistant zolang dit dashboard open is, handig voor een tablet aan de muur. Het is de kioskmodus die Home Assistant zelf kent, dus het dashboard krijgt het hele scherm.
@@ -167,6 +180,7 @@ Vanaf versie 0.6.1. `prefs()` geldt alleen op het apparaat waar je het zet. Wil 
 - De lijst met toegestane entiteiten wordt in Home Assistant gecontroleerd, bij elke opdracht en per dashboard.
 - Het paneel stuurt bij elke opdracht het eigen dashboard mee. Een pagina in het iframe kan dat niet zelf kiezen, dus ze kan niet bij de lijst van een ander dashboard.
 - `history()` en `forecast()` lezen alleen, en alleen voor entiteiten in de lijst van dat dashboard. De antwoorden zijn klein: een beperkt aantal punten per lijn.
+- `image()` leest alleen, en alleen voor `image`- en `camera`-entiteiten in de lijst van dat dashboard. Het plaatje wordt als tekst doorgegeven, dus de beveiligingsregel (CSP) hoeft niet losser: de pagina laadt nog steeds niets van buiten. De omvang is begrensd tot 2 MB en alleen afbeeldingen (geen svg) gaan door.
 - `kiosk()` verbergt alleen de zijbalk van Home Assistant. Het geeft geen toegang tot gegevens of bediening, en werkt alleen terwijl het eigen paneel open is.
 - `prefs()` leest en schrijft alleen de voorkeuren van het eigen dashboard, onder een sleutel die het paneel kiest. De omvang is begrensd tot 8 kB, zodat een pagina de opslag van de browser niet kan vullen.
 - `sharedPrefs()` leest en schrijft alleen de gedeelde voorkeuren van het eigen dashboard. Het paneel stuurt het eigen dashboard mee, dus een pagina kan niet bij die van een ander dashboard. De omvang is begrensd tot 8 kB per dashboard. Iedereen die het paneel opent kan ze lezen en wijzigen, net als de lijst met entiteiten.
@@ -185,6 +199,7 @@ Wat dit niet dekt:
 - **Het paneel toont een melding over `entry_id`:** je app of browser gebruikt nog een oud paneelbestand uit de cache. Sluit de Home Assistant-app helemaal en open hem opnieuw, of ververs de pagina. Met één dashboard werkt een oud paneelbestand ook zonder die stap. Met meer dan één dashboard niet.
 - **Een entiteit ontbreekt of "Niet toegestaan":** voeg de entiteit toe via Configureren van dat dashboard. Bedienen kan alleen voor de domeinen die `info()` teruggeeft.
 - **Een grafiek blijft leeg:** de geschiedenis komt uit de recorder van Home Assistant. Staat de entiteit bij de uitzonderingen van de recorder, of is hij net nieuw, dan zijn er geen gegevens. Een oud paneelbestand uit de cache kent `history()` ook niet: sluit de app helemaal en open hem opnieuw.
+- **Een kaart of plaatje blijft leeg, of `image` geeft `not_allowed`:** zet de `image`- of `camera`-entiteit in de lijst van dat dashboard (Configureren). Bij een stofzuiger is dat de entiteit van de kaart, niet de stofzuiger zelf. Geeft het `no_image`, dan heeft Home Assistant nog geen plaatje, bijvoorbeeld omdat de stofzuiger nog geen kaart heeft gemaakt.
 - **Geen weersverwachting:** niet elke weerintegratie geeft uren of dagen. Kijk in Ontwikkelaarstools, Acties, bij `weather.get_forecasts`, welke types jouw weerentiteit geeft.
 - **Kioskmodus lukt niet, of de schakelaar is grijs:** de schakelaar werkt pas met Dashboard Base 0.4.0 of nieuwer en een Home Assistant die kioskmodus kent. Sluit na een update de app helemaal en open hem opnieuw, of ververs de pagina, zodat het nieuwe paneelbestand wordt geladen.
 - **Het dashboard zit vast in kioskmodus:** zet `?dbase_kiosk=0` achter het adres van het dashboard.
@@ -205,6 +220,7 @@ Wat dit niet dekt:
 - Geen `localStorage`, `sessionStorage` of IndexedDB in de pagina. Gebruik `prefs()` voor voorkeuren.
 - Alleen services van de domeinen hierboven. Sloten, alarmen en dergelijke zitten er bewust niet bij.
 - Geschiedenis: maximaal 8 lijnen tegelijk, 168 uur terug en 144 punten per lijn. De verwachting komt alleen van weerentiteiten in de lijst.
+- Afbeeldingen (`image()`): alleen `image`- en `camera`-entiteiten uit de lijst, png, jpeg, gif of webp, maximaal 2 MB per plaatje.
 - Voorkeuren (`prefs()`): samen maximaal 8 kB per dashboard, alleen op het apparaat waar je ze zette.
 - Gedeelde voorkeuren (`sharedPrefs()`): samen maximaal 8 kB per dashboard, voor alle apparaten. Een ander apparaat ziet een wijziging pas als het zelf opnieuw leest.
 - Kioskmodus verbergt alleen de zijbalk van Home Assistant en wordt per apparaat onthouden, niet gedeeld tussen apparaten. Hij werkt niet op een Home Assistant zonder kioskmodus.
@@ -218,7 +234,7 @@ Verwijder een dashboard via Instellingen, Apparaten en diensten, Dashboard Base,
 
 Aangepaste integraties hebben geen officiële kwaliteitsscore. Dit is wat we zelf hebben getoetst:
 
-- Bij elke wijziging draaien automatische tests (pytest) met minstens 95% dekking. Ze controleren onder meer het laden en verwijderen, het omzetten van een oudere instelling, de instelling en de opties, het uploaden, meerdere dashboards naast elkaar, de koppeling met de regels voor toegestane entiteiten per dashboard, en het opvragen van geschiedenis en verwachting (met een nagebootste recorder en weerintegratie).
+- Bij elke wijziging draaien automatische tests (pytest) met minstens 95% dekking. Ze controleren onder meer het laden en verwijderen, het omzetten van een oudere instelling, de instelling en de opties, het uploaden, meerdere dashboards naast elkaar, de koppeling met de regels voor toegestane entiteiten per dashboard, het opvragen van geschiedenis en verwachting (met een nagebootste recorder en weerintegratie) en het ophalen van een plaatje (onder meer met een echte image-entiteit van Home Assistant, de grens van 2 MB en een dashboard dat niet bij het plaatje van een ander dashboard kan).
 - Bij elke wijziging en elke week draaien de validatie van Home Assistant (Hassfest) en die van HACS.
 
 De kioskmodus, `prefs()` en `sharedPrefs()` zijn in een browser getoetst tegen een nagebouwde Home Assistant. Voor de kioskmodus is dat met en zonder ondersteuning in Home Assistant, voor `prefs()` onder meer samenvoegen, wissen, de grens van 8 kB, een ander dashboard en geblokkeerde opslag. Voor `sharedPrefs()` met twee nagebootste apparaten die dezelfde opslag delen: een wijziging op het ene apparaat verschijnt op het andere, tegelijk wijzigen overschrijft elkaar niet, een andere dashboard deelt niets, en een mislukte of te grote wijziging geeft een duidelijke melding. Die toetsen zitten niet in de automatische tests. De automatische tests (pytest) bevatten wel tests voor het samenvoegen, bewaren en verwijderen van gedeelde voorkeuren en voor de opdracht zelf.

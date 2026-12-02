@@ -41,3 +41,8 @@ ALLOWED_DOMAINS = frozenset(
     }
 )
 BLOCKED_TARGET_KEYS = frozenset({"device_id", "area_id", "floor_id", "label_id"})
+
+# Afbeeldingen (image()): alleen lezen, alleen deze domeinen, en niet groter dan MAX_IMAGE_BYTES.
+IMAGE_DOMAINS = frozenset({"image", "camera"})
+IMAGE_CONTENT_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
+MAX_IMAGE_BYTES = 2_000_000
