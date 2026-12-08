@@ -277,6 +277,8 @@ async def test_diagnostics_download_via_home_assistant(
     mock_entry: MockConfigEntry,
 ) -> None:
     """De echte weg: de knop Diagnostiek downloaden vraagt dit via het adres van Home Assistant."""
+    # Eerst alles starten dat adressen registreert: na het maken van de client is de router dicht.
+    assert await async_setup_component(hass, "websocket_api", {})
     assert await async_setup_component(hass, "diagnostics", {})
     client = await hass_client()
     hass.config.components.update(("frontend", "panel_custom", "file_upload"))
