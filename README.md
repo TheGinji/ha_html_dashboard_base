@@ -12,7 +12,7 @@ Draai je eigen HTML-dashboards als panelen in de zijbalk van Home Assistant, met
 
 ## In het kort (English)
 
-Dashboard Base adds sidebar panels to Home Assistant, each running a single HTML file you upload. You can add up to five dashboards, each with its own file and its own list of allowed entities. A page runs in a sandboxed iframe and talks to Home Assistant only through a small bridge (`window.DashboardBase`), limited to the entities selected for that dashboard. The bridge can also read history and weather forecasts for charts, and the picture of an allowed image or camera entity (for example a robot vacuum's map), read-only and only for allowed entities. A page can also hide the Home Assistant sidebar (kiosk mode) while its panel is open, for a wall-mounted tablet, and keep small preferences, per device or shared by all devices. Version 0.8.0 adds Home Assistant's Download diagnostics: the version, the allowed entities (exists, available, may be controlled or fetched as a picture) and the size and date of the uploaded file, but never the content of your page, entity states or preferences. Early version, so far only tried on a single installation. The documentation below is in Dutch.
+Dashboard Base adds sidebar panels to Home Assistant, each running a single HTML file you upload. You can add up to five dashboards, each with its own file and its own list of allowed entities. A page runs in a sandboxed iframe and talks to Home Assistant only through a small bridge (`window.DashboardBase`), limited to the entities selected for that dashboard. The bridge can also read history and weather forecasts for charts, and the picture of an allowed image or camera entity (for example a robot vacuum's map), read-only and only for allowed entities. A page can also hide the Home Assistant sidebar (kiosk mode) while its panel is open, for a wall-mounted tablet, and keep small preferences, per device or shared by all devices. Version 0.8.0 adds Home Assistant's Download diagnostics: the version, the allowed entities (exists, available, may be controlled or fetched as a picture) and the size and date of the uploaded file, but never the content of your page, entity states or preferences. Entity names are included and can contain private details (an address, coordinates), so read the file and share it with care. Early version, so far only tried on a single installation. The documentation below is in Dutch.
 
 ## Is dit voor jou?
 
@@ -184,7 +184,7 @@ Vanaf versie 0.6.1. `prefs()` geldt alleen op het apparaat waar je het zet. Wil 
 - `kiosk()` verbergt alleen de zijbalk van Home Assistant. Het geeft geen toegang tot gegevens of bediening, en werkt alleen terwijl het eigen paneel open is.
 - `prefs()` leest en schrijft alleen de voorkeuren van het eigen dashboard, onder een sleutel die het paneel kiest. De omvang is begrensd tot 8 kB, zodat een pagina de opslag van de browser niet kan vullen.
 - `sharedPrefs()` leest en schrijft alleen de gedeelde voorkeuren van het eigen dashboard. Het paneel stuurt het eigen dashboard mee, dus een pagina kan niet bij die van een ander dashboard. De omvang is begrensd tot 8 kB per dashboard. Iedereen die het paneel opent kan ze lezen en wijzigen, net als de lijst met entiteiten.
-- De diagnostiek (vanaf 0.8.0) bevat geen inhoud of titel van je bestand, geen standen en geen voorkeuren. Alleen beheerders kunnen hem downloaden.
+- De diagnostiek (vanaf 0.8.0) bevat geen inhoud of titel van je bestand, geen standen en geen voorkeuren. Alleen beheerders kunnen hem downloaden. De namen van je entiteiten staan er wel in en kunnen privégegevens bevatten, zoals een adres of coördinaten. Deel hem daarom met zorg (zie Diagnostiek).
 - De pagina wordt via de beveiligde verbinding geladen, niet via een openbaar webadres.
 
 Wat dit niet dekt:
@@ -211,7 +211,7 @@ Wat dit niet dekt:
 - **Voorkeuren zijn op een ander apparaat weg:** `prefs()` bewaart per apparaat. Wis je de gegevens van de browser of de app, dan zijn ze ook weg. Wat op elk apparaat moet gelden, bewaar je met `sharedPrefs()` (vanaf versie 0.6.1).
 - **`sharedPrefs` bestaat niet of geeft een fout:** werk de integratie bij naar 0.6.1, herstart Home Assistant en sluit de app helemaal of ververs de pagina, zodat het nieuwe paneelbestand wordt geladen.
 - **Na een update ziet het paneel er nog hetzelfde uit, of staan er oude teksten in het formulier:** herstart Home Assistant en sluit de Home Assistant-app helemaal of ververs de pagina, zodat het nieuwe paneelbestand en de nieuwe vertalingen worden geladen.
-- **Iets anders:** kijk in het logboek van Home Assistant en maak een Issue aan, zonder persoonlijke gegevens. Heb je last van entiteiten die niet werken of van een bestand dat niet aankomt, voeg dan de diagnostiek toe (zie Diagnostiek).
+- **Iets anders:** kijk in het logboek van Home Assistant en maak een Issue aan, zonder persoonlijke gegevens. Heb je last van entiteiten die niet werken of van een bestand dat niet aankomt, voeg dan de diagnostiek toe, maar lees hem eerst door op privégegevens (zie Diagnostiek).
 
 ## Diagnostiek
 
@@ -219,7 +219,7 @@ Vanaf versie 0.8.0. Gaat er iets mis, dan kun je een bestand downloaden waarin s
 
 Er staat in:
 
-- de standaardgegevens die Home Assistant zelf toevoegt, zoals zijn versie en de versie van Dashboard Base;
+- de standaardgegevens die Home Assistant zelf toevoegt, zoals zijn versie, de tijdzone, de versie van Dashboard Base en de lijst met je andere aangepaste integraties;
 - de naam, het adres van het paneel en de status van het dashboard;
 - van het HTML-bestand alleen de grootte, de datum en een korte vingerafdruk, zodat je kunt zien of een upload is aangekomen;
 - de lijst met toegestane entiteiten, met per entiteit of hij bestaat, of hij beschikbaar is en of het dashboard hem mag bedienen of als plaatje mag ophalen;
@@ -227,7 +227,14 @@ Er staat in:
 - welke onderdelen van Home Assistant geladen zijn, zoals de recorder en de `image`-integratie;
 - een paar korte aanwijzingen, bijvoorbeeld als een toegestane entiteit niet bestaat.
 
-Er staat niet in: de inhoud of de titel van je HTML-bestand, de standen van je entiteiten en de voorkeuren (ook de namen niet). De namen van de entiteiten in de lijst, zoals `light.keuken`, staan er wel in. Kijk het bestand even door voordat je het in een Issue zet.
+Er staat niet in: de inhoud of de titel van je HTML-bestand, de standen van je entiteiten en de voorkeuren (ook de namen niet). De namen van de entiteiten in de lijst, zoals `light.keuken`, staan er wel in.
+
+**Deel dit bestand met zorg.** Het kan privégegevens bevatten, ook al staat er niets uit je pagina in:
+
+- Namen van entiteiten kunnen een adres of postcode met huisnummer bevatten (bijvoorbeeld bij een afvalkalender), coördinaten (bijvoorbeeld bij een weerentiteit) of namen van personen.
+- De standaardgegevens van Home Assistant laten je versie, je tijdzone en je andere aangepaste integraties zien.
+
+Lees het bestand daarom eerst helemaal door. Haal weg of vervang wat je niet wilt delen, en deel het alleen met mensen die je vertrouwt. Zet het nooit ongelezen in een openbaar Issue.
 
 ## Beperkingen
 
@@ -256,7 +263,7 @@ Aangepaste integraties hebben geen officiële kwaliteitsscore. Dit is wat we zel
 
 De kioskmodus, `prefs()` en `sharedPrefs()` zijn in een browser getoetst tegen een nagebouwde Home Assistant. Voor de kioskmodus is dat met en zonder ondersteuning in Home Assistant, voor `prefs()` onder meer samenvoegen, wissen, de grens van 8 kB, een ander dashboard en geblokkeerde opslag. Voor `sharedPrefs()` met twee nagebootste apparaten die dezelfde opslag delen: een wijziging op het ene apparaat verschijnt op het andere, tegelijk wijzigen overschrijft elkaar niet, een andere dashboard deelt niets, en een mislukte of te grote wijziging geeft een duidelijke melding. Die toetsen zitten niet in de automatische tests. De automatische tests (pytest) bevatten wel tests voor het samenvoegen, bewaren en verwijderen van gedeelde voorkeuren en voor de opdracht zelf.
 
-Wat we nog niet breed hebben getoetst: andere installaties en schermformaten. Het paneel is tot nu toe op één installatie geprobeerd. De kioskmodus is daarop geprobeerd op een iPad (6e generatie, A1893) en werkt daar. Op andere apparaten is hij nog niet geprobeerd. `sharedPrefs()` is op die installatie geprobeerd met een iPhone en een MacBook (Home Assistant-app): een keuze op het ene apparaat verscheen op het andere, in beide richtingen. `prefs()` is nog op geen enkele echte installatie geprobeerd. De code is geschreven met hulp van een AI-hulpmiddel.
+Wat we nog niet breed hebben getoetst: andere installaties en schermformaten. Het paneel is tot nu toe op één installatie geprobeerd. De kioskmodus is daarop geprobeerd op een iPad (6e generatie, A1893) en werkt daar. Op andere apparaten is hij nog niet geprobeerd. `sharedPrefs()` is op die installatie geprobeerd met een iPhone en een MacBook (Home Assistant-app): een keuze op het ene apparaat verscheen op het andere, in beide richtingen. De diagnostiek is op die installatie gedownload (Home Assistant OS 2026.12.0): de versie, de grootte en de vingerafdruk van het bestand en de lijst met entiteiten klopten. `prefs()` is nog op geen enkele echte installatie geprobeerd. De code is geschreven met hulp van een AI-hulpmiddel.
 
 ## Steun
 
